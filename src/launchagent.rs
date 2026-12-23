@@ -38,6 +38,19 @@ fn service_target() -> String {
     format!("gui/{}/{AGENT_LABEL}", current_uid())
 }
 
+// launchctl print succeeds for registered jobs even after their process exits.
+// Nested resource groups have their own, more deeply indented state fields.
+fn job_running(report: &str) -> bool {
+    report.lines().any(|line| line == "\tstate = running")
+}
+
+pub fn is_running() -> bool {
+    Command::new("/bin/launchctl")
+        .args(["print", &service_target()])
+        .output()
+        .is_ok_and(|out| out.status.success() && job_running(&String::from_utf8_lossy(&out.stdout)))
+}
+
 pub fn is_loaded() -> bool {
     let target = service_target();
     Command::new("/bin/launchctl")
@@ -296,6 +309,14 @@ pub fn uninstall() -> Result<Option<PathBuf>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn distinguishes_registered_jobs_from_running_processes() {
+        assert!(!job_running("gui/501/test = {\n\tstate = not running\n\tresource = {\n\t\tstate = active\n\t}\n}"));
+        assert!(job_running("gui/501/test = {\n\tstate = running\n\tpid = 42\n}"));
+        assert!(!job_running("gui/501/test = {\n\tstate = waiting\n}"));
+        assert!(!job_running(""));
+    }
 
     #[test]
     fn escapes_xml_special_chars() {

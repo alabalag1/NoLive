@@ -238,7 +238,7 @@ EXAMPLES:
             false
         };
         let agent_installed = launchagent::is_installed();
-        let agent_loaded = launchagent::is_loaded();
+        let agent_running = launchagent::is_running();
         let clients = bridge::enumerate_clients();
 
         if json {
@@ -261,7 +261,7 @@ EXAMPLES:
                 cc_access,
                 allowlist_applied,
                 agent_installed,
-                agent_loaded,
+                agent_running,
                 items.join(",")
             );
             return 0;
@@ -306,7 +306,7 @@ EXAMPLES:
             } else {
                 "not installed"
             },
-            if agent_loaded { "running" } else { "stopped" }
+            if agent_running { "running" } else { "stopped" }
         );
         println!();
 
